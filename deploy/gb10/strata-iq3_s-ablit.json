@@ -1,0 +1,49 @@
+{
+  "exe": "/home/carterchan/working/Strata-DGX-Spark/engine/strata",
+  "args": [
+    "--pack",
+    "/home/carterchan/working/Strata-DGX-data/packs/iq3_s_ablit",
+    "--native",
+    "/home/carterchan/working/Strata-DGX-data/models/IQ3_S-abliterated/Swift-Qwen3.8-Flash-Next-GSQ-RCO-abliterated-IQ3_S-00001-of-00002.gguf",
+    "--ple-gguf",
+    "/home/carterchan/working/Strata-DGX-data/models/IQ3_S-abliterated/Swift-Qwen3.8-Flash-Next-GSQ-RCO-abliterated-IQ3_S-00001-of-00002.gguf",
+    "--expert-profile",
+    "/home/carterchan/working/Strata-DGX-Spark/data/expert-profile.bin",
+    "--expert-cache",
+    "auto",
+    "--prefill",
+    "auto",
+    "--spec",
+    "4",
+    "--spec-min-p",
+    "0.5",
+    "--mtp",
+    "/home/carterchan/working/Strata-DGX-data/mtp/rt",
+    "--max-context",
+    "262144",
+    "--kv",
+    "int8",
+    "--kv-resident",
+    "32768",
+    "--pool-workers",
+    "9"
+  ],
+  "cwd": "/home/carterchan/working/Strata-DGX-Spark",
+  "tokenizer": "/home/carterchan/working/Strata-DGX-data/packs/iq3_s_ablit/tokenizer",
+  "model_name": "qwen3.8-flash-next-iq3_s-abliterated",
+  "log": "/home/carterchan/working/Strata-DGX-Spark/strata-iq3_s-ablit.log",
+  "lib_dirs": [
+    "/usr/local/cuda/bin",
+    "/usr/local/cuda/lib64"
+  ],
+  "port": 8081,
+  "gpu": 0,
+  "gpus_asked": true,
+  "host": "0.0.0.0",
+  "open_browser": false,
+  "parallel": 1,
+  "aliases": [
+    "qwen3.8-flash-next-iq3_s",
+    "strata-default"
+  ]
+}

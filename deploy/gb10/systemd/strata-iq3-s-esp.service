@@ -1,0 +1,20 @@
+[Unit]
+Conflicts=strata-iq3-s.service strata-iq3-s-ablit.service
+Description=Strata Qwen3.8 Flash Next IQ3_S + alesha-pro refusal-direction vector (ESP)
+After=network.target
+
+[Service]
+EnvironmentFile=/home/carterchan/.config/strata/strata.env
+Type=simple
+WorkingDirectory=/home/carterchan/working/Strata-DGX-Spark
+ExecStart=/home/carterchan/working/Strata-DGX-Spark/run-iq3_s-esp.sh
+Environment=PYTHONUNBUFFERED=1
+KillMode=control-group
+TimeoutStopSec=60
+Restart=no
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=default.target
+Alias=strata-llm.service
