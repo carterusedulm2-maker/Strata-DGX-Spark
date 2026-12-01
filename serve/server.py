@@ -77,7 +77,30 @@ REPEAT_STOP_TOKENS = 256
 # #123: what closes the thinking when it reaches reasoning_budget_tokens (the model's own end-of-thinking tag after it)
 REASONING_WRAP_UP = "\n\nI have thought about this long enough; time to give my answer.\n</think>\n\n"
 LOOPBACK_NAMES = ("localhost", "127.0.0.1", "::1")
-CTX_SLACK = 8               # `strata --serve` rejects prompt + max_new + 8 > context: keep the same margin here
+
+
+def with_system_prefix(messages, prefix: str):
+    """Local patch: `prefix` in front of the first system turn's text, or as a new first system turn.  A new list;
+    the request's own messages are not changed.  Text parts lists get the prefix as a first text part."""
+    if not prefix or not isinstance(messages, list):
+        return messages
+    out = list(messages)
+    first = out[0] if out and isinstance(out[0], dict) else None
+    if first is not None and first.get("role") in ("system", "developer"):
+        content = first.get("content")
+        if isinstance(content, str):
+            merged = prefix + ("\n\n" + content if content.strip() else "")
+        elif isinstance(content, list):
+            merged = [{"type": "text", "text": prefix}] + content
+        else:
+            merged = prefix
+        out[0] = {**first, "content": merged}
+    else:
+        out.insert(0, {"role": "system", "content": prefix})
+    return out
+
+
+CTX_SLACK = 8              # `strata --serve` rejects prompt + max_new + 8 > context: keep the same margin here
 # The live tok/s is a rate over a window, not a mean since the first token: a mean reads ~1/elapsed at the first
 # token (the Monitor showed five-digit numbers) and then undershoots for the first second of every answer.
 RATE_WINDOW_S = 2.0
@@ -1660,6 +1683,9 @@ class Service:
         self.fifo = threading.Lock()
         self.embeddings = threading.local()           # the current request's image embeddings file (GENI)
         self.api_key = ""                              # when set, /v1/* needs it (Bearer or x-api-key)
+        # local patch: the config's "system_prompt_prefix" goes in front of every request's system turn (or is the
+        # system turn when the request has none) - for every API (OpenAI, Responses, Anthropic) since all render here
+        self.system_prefix = ""
         # #458 (opt-in, the config's "effort_position": "end"): a non-default reasoning effort goes in a short system
         # turn before the answer instead of the top of the prompt, so switching it keeps the cached conversation
         self.effort_end = False
@@ -2119,6 +2145,7 @@ class Service:
         thinking) is rendered as a default one up to the answer - the same prompt start, so the conversation cache
         keeps it - and its effort follows in a short system turn right before the answer (thinking off: the template's
         empty thinking block).  The engine (--tail-role-token) checkpoints in front of that turn."""
+        messages = with_system_prefix(messages, self.system_prefix)   # local patch (system_prompt_prefix)
         effort = kwargs.get("reasoning_effort")
         off = kwargs.get("enable_thinking") is False
         if not self.effort_end or (not off and effort in (None, "", "xhigh", "high")):
@@ -4016,6 +4043,9 @@ def main() -> int:
                   model_name=cfg.get("model_name", "qwen3.8-flash-next"), vision=vision,
                   sampling_defaults=sampling_defaults,
                   fit_max_tokens=a.fit_max_tokens or cfg.get("fit_max_tokens") is True)
+    svc.system_prefix = str(cfg.get("system_prompt_prefix") or "").strip()   # local patch
+    if svc.system_prefix:
+        print(f"[strata] system_prompt_prefix: {len(svc.system_prefix)} chars in front of every request", flush=True)
     try:
         svc.set_aliases(cfg.get("aliases"))             # #297: other names the model answers to
     except ValueError as e:
